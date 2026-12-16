@@ -2,18 +2,20 @@ import { useState } from 'react';
 import { useStore } from '../store';
 import { useUi } from '../ui-context';
 import {
-  addDays, dailySuggestions, dayCounted, dayRatio, dayStatus, dayTasks, daysLeft, fmtMin, fmtNum, focusMinutes, fromKey, goalDone, goalsOf, sessionsOf,
+  addDays, allGoalsOf, dailySuggestions, dayCounted, dayRatio, dayStatus, dayTasks, daysLeft, fmtMin, fmtNum, focusMinutes, fromKey, goalDone, isRestDay, sessionsOf,
   streakOf, taskDone, taskProgress, taskRatio, weekDays, weekProgress, weekTasks, xpOnDay
 } from '../logic';
 import { DotArc, Ring, Slant, StackBars, colorVar, sectionColor, SectionTag, SectionIcon } from '../components/ui';
 import { I } from '../components/icons';
 import { TaskRow } from '../components/TaskRow';
+import { EXAM } from '../types';
+import { XAT_DAYS, xatPlanLoaded } from '../xatPlan';
 
 const greet = (h: number) => (h < 5 ? 'Late night' : h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : h < 21 ? 'Evening' : 'Night');
 const WD = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
 export function Today() {
-  const { state, today, logProgress, addTask } = useStore();
+  const { state, today, logProgress, addTask, loadXatPlan } = useStore();
   const ui = useUi();
   const now = new Date();
   const hour = now.getHours();
@@ -26,7 +28,7 @@ export function Today() {
   const counted = dayCounted(state, today);
   const doneN = tasks.filter(t => taskDone(state, t)).length;
   const next = tasks.find(t => !taskDone(state, t));
-  const nextGoal = next ? goalsOf(state).find(g => g.id === next.goalId) : undefined;
+  const nextGoal = next ? allGoalsOf(state).find(g => g.id === next.goalId) : undefined;
   const wk = weekTasks(state, today);
   const wkRatio = wk.length ? wk.reduce((a, t) => a + taskRatio(state, t), 0) / wk.length : 0;
   const wkDone = wk.filter(t => taskDone(state, t)).length;
@@ -38,11 +40,14 @@ export function Today() {
   const hMax = Math.max(hThis, hLast, 1);
   const wp = weekProgress(addDays(today, 0), st.examDate, today);
   const left = daysLeft(st.examDate, today);
+  const rest = isRestDay(state, today);
+  const examDay = today === st.examDate;
+  const planDays = Object.keys(XAT_DAYS).length;
 
   const yesterday = addDays(today, -1);
   const hasHistory = sessionsOf(state).length > 0 || state.entries.length > 0;
-  const yMissed = hasHistory && !dayCounted(state, yesterday) && state.sessions.some(s => s.dateKey < yesterday);
-  const lowDay = mins === 0 && !tasks.some(t => taskProgress(state, t) > 0) && (hour >= 16 || yMissed) && !!st.futureNote;
+  const yMissed = hasHistory && !dayCounted(state, yesterday) && !isRestDay(state, yesterday) && state.sessions.some(s => s.dateKey < yesterday);
+  const lowDay = !rest && !examDay && mins === 0 && !tasks.some(t => taskProgress(state, t) > 0) && (hour >= 16 || yMissed) && !!st.futureNote;
   const reflected = state.reflections.some(r => !r.deleted && r.dateKey === today);
   const showReflect = hour >= 19 && !reflected && (mins > 0 || tasks.length > 0);
   const xpToday = xpOnDay(state, today);
@@ -69,6 +74,17 @@ export function Today() {
         </div>
       </header>
 
+      {!xatPlanLoaded(state) && (
+        <section className="card tint-gold">
+          <div className="card-title"><span className="ico-bubble" style={colorVar('var(--gold)')}><I.Calendar size={20} /></span>Your {EXAM} plan is ready</div>
+          <p className="hint" style={{ margin: '10px 0 16px' }}>
+            Daily goals for {planDays} study days from 16 Dec, rest on 18 and 19 Dec, past papers from 29 Dec, exam on 3 Jan.
+            Your CAT totals move to an archive. Nothing you logged is deleted.
+          </p>
+          <button className="btn" onClick={loadXatPlan}><I.Plus size={22} /> Load my {EXAM} plan</button>
+        </section>
+      )}
+
       <DotArc ratio={ratio} curved="Day complete">
         <div className="num num-xl">{Math.round(ratio * 100)}</div>
         <div className="caps label" style={{ color: 'var(--ink)', fontSize: 17, letterSpacing: '0.22em' }}>Percent</div>
@@ -82,7 +98,7 @@ export function Today() {
 
       <div className="section-head">
         <h2 className="h2">{next ? 'Up next' : tasks.length ? 'All done' : 'Plan today'}</h2>
-        <span className="muted" style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 18 }}>Week {wp.current} · {left} days to CAT</span>
+        <span className="muted" style={{ fontFamily: 'var(--font-display)', fontWeight: 600, fontSize: 18 }}>{examDay ? `${EXAM} today` : `Week ${wp.current} · ${left} ${left === 1 ? 'day' : 'days'} to ${EXAM}`}</span>
       </div>
 
       {sugs.length > 0 && (
@@ -135,6 +151,19 @@ export function Today() {
               <p className="hint">Add one more small thing, or close the day with a reflection.</p>
               <button className="btn sm" onClick={() => ui.openTask({ scope: 'day', key: today })}><I.Plus size={20} /> Add a goal</button>
             </div>
+          ) : examDay ? (
+            <div className="empty">
+              <span className="ico-bubble lg" style={colorVar('var(--gold)')}><I.Trophy size={28} /></span>
+              <h3 className="h3">{EXAM} day</h3>
+              <p className="hint">The work is done. Read the instructions slowly, pick your battles, and trust your preparation. All the best.</p>
+            </div>
+          ) : rest ? (
+            <div className="empty">
+              <span className="ico-bubble lg" style={colorVar('var(--primary)')}><I.Moon size={28} /></span>
+              <h3 className="h3">Rest day</h3>
+              <p className="hint">Your plan has today off. It won’t break your streak. Recharge for tomorrow.</p>
+              <button className="btn-link" onClick={() => ui.openTask({ scope: 'day', key: today })}>Add a goal anyway</button>
+            </div>
           ) : (
             <div className="empty">
               <span className="ico-bubble lg"><I.Target size={28} /></span>
@@ -165,7 +194,7 @@ export function Today() {
         {days.map((k, i) => {
           const s = dayStatus(state, k, today);
           const m = focusMinutes(state, k);
-          const rest = streak.restUsed.includes(k);
+          const rest = streak.restUsed.includes(k) || s === 'rest';
           return (
             <div key={k} className={`day ${k === today ? 'today' : ''}`}>
               <span className="slot">

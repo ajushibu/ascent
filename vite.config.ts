@@ -9,9 +9,9 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['apple-touch-icon.png', 'favicon.svg'],
       manifest: {
-        name: 'Ascent — CAT prep',
+        name: 'Ascent — XAT prep',
         short_name: 'Ascent',
-        description: 'Daily goals, focus timer, XP and mock tracking for CAT.',
+        description: 'Daily goals, focus timer, XP and mock tracking for XAT.',
         theme_color: '#EEF0FB',
         background_color: '#EEF0FB',
         display: 'standalone',

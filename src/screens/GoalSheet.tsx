@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react';
 import type { Goal, Section } from '../types';
-import { SECTION_LABEL } from '../types';
+import { SECTION_LABEL, SECTIONS } from '../types';
 import { useStore } from '../store';
 import { addDays, fromKey } from '../logic';
 import { Sheet, Stepper, colorVar, sectionColor } from '../components/ui';
 
 export interface GoalDraft { goal?: Goal }
-const SECTIONS: Section[] = ['QA', 'DILR', 'VARC', 'ALL'];
 
 export function GoalSheet({ draft, onClose }: { draft: GoalDraft | null; onClose: () => void }) {
   const { addGoal, updateGoal, deleteGoal, state } = useStore();

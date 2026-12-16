@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import type { Mock, SectionScore } from '../types';
+import { EXAM, SECTION_LABEL } from '../types';
 import { useStore } from '../store';
 import { useUi } from '../ui-context';
 import { fromKey, mocksOf, unloggedMockDays, weakestSection } from '../logic';
@@ -10,9 +11,9 @@ import { I } from '../components/icons';
 
 const SERIES = [
   { k: 'overall', label: 'Overall', color: 'var(--primary)' },
-  { k: 'varc', label: 'VARC', color: 'var(--varc)' },
-  { k: 'dilr', label: 'DILR', color: 'var(--dilr)' },
-  { k: 'qa', label: 'Quant', color: 'var(--qa)' }
+  { k: 'qa', label: 'Quant & DI', color: 'var(--qa)' },
+  { k: 'varc', label: 'Verbal & LR', color: 'var(--varc)' },
+  { k: 'dilr', label: 'Decision Making', color: 'var(--dilr)' }
 ] as const;
 type SK = (typeof SERIES)[number]['k'];
 
@@ -23,7 +24,7 @@ function SectionBars({ m, target }: { m: Mock; target: number }) {
   return (
     <div className="stack" style={{ gap: 16 }}>
       {SERIES.map(s => {
-        const v = m[s.k].percentile;
+        const v = m[s.k]?.percentile ?? null;
         return (
           <div key={s.k} style={colorVar(s.k === 'overall' ? 'var(--primary)' : s.color)}>
             <div className="row between small" style={{ fontWeight: 700, marginBottom: 8 }}><span>{s.label}</span><span>{pct(v)}</span></div>
@@ -56,7 +57,7 @@ function TrendChart({ mocks, target }: { mocks: Mock[]; target: number }) {
         <line x1={L} x2={W - R} y1={y(target)} y2={y(target)} stroke="var(--primary)" strokeWidth={2} strokeDasharray="5 5" />
         <text className="axis" x={W - R} y={y(target) - 6} textAnchor="end" style={{ fill: 'var(--primary)' }}>Target {target}</text>
         {SERIES.filter(s => on[s.k]).map(s => {
-          const pts = mocks.map((m, i) => ({ i, v: m[s.k].percentile })).filter((p): p is { i: number; v: number } => p.v != null);
+          const pts = mocks.map((m, i) => ({ i, v: m[s.k]?.percentile ?? null })).filter((p): p is { i: number; v: number } => p.v != null);
           return (
             <g key={s.k}>
               {pts.length > 1 && <polyline points={pts.map(p => `${x(p.i)},${y(p.v)}`).join(' ')} fill="none" stroke={s.color} strokeWidth={s.k === 'overall' ? 3.5 : 2.5} strokeLinecap="round" strokeLinejoin="round" />}
@@ -75,9 +76,11 @@ function TrendChart({ mocks, target }: { mocks: Mock[]; target: number }) {
   );
 }
 
-interface Form { id?: string; name: string; dateKey: string; overall: [string, string]; varc: [string, string]; dilr: [string, string]; qa: [string, string]; notes: string; analysed: boolean }
-const blank = (today: string): Form => ({ name: '', dateKey: today, overall: ['', ''], varc: ['', ''], dilr: ['', ''], qa: ['', ''], notes: '', analysed: false });
-const toF = (s: SectionScore): [string, string] => [s.score == null ? '' : String(s.score), s.percentile == null ? '' : String(s.percentile)];
+interface Form { id?: string; name: string; dateKey: string; overall: [string, string]; varc: [string, string]; dilr: [string, string]; qa: [string, string]; gk: [string, string]; notes: string; analysed: boolean }
+const blank = (today: string): Form => ({ name: '', dateKey: today, overall: ['', ''], varc: ['', ''], dilr: ['', ''], qa: ['', ''], gk: ['', ''], notes: '', analysed: false });
+const toF = (s: SectionScore | undefined): [string, string] => [s?.score == null ? '' : String(s.score), s?.percentile == null ? '' : String(s.percentile)];
+/** Form values for an existing mock. Older mocks have no GK score. */
+const formOf = (m: Mock): Form => ({ id: m.id, name: m.name, dateKey: m.dateKey, overall: toF(m.overall), varc: toF(m.varc), dilr: toF(m.dilr), qa: toF(m.qa), gk: toF(m.gk), notes: m.notes, analysed: m.analysed });
 const fromF = (f: [string, string]): SectionScore => ({ score: f[0].trim() === '' || isNaN(Number(f[0])) ? null : Number(f[0]), percentile: f[1].trim() === '' || isNaN(Number(f[1])) ? null : Math.max(0, Math.min(100, Number(f[1]))) });
 
 function MockSheet({ initial, date, onClose }: { initial: Form | 'new'; date?: string; onClose: () => void }) {
@@ -95,7 +98,7 @@ function MockSheet({ initial, date, onClose }: { initial: Form | 'new'; date?: s
     setBusy(true); setErr('');
     try {
       const p = await parseMockImage(fl);
-      setForm({ ...blank(today), name: p.name ?? `Mock ${mocksOf(state).length + 1}`, overall: toF(p.overall), varc: toF(p.varc), dilr: toF(p.dilr), qa: toF(p.qa) });
+      setForm({ ...blank(today), name: p.name ?? `Mock ${mocksOf(state).length + 1}`, overall: toF(p.overall), varc: toF(p.varc), dilr: toF(p.dilr), qa: toF(p.qa), gk: toF(p.gk) });
       setFromImage(true);
     } catch (e) {
       setErr(e instanceof Error ? e.message : 'Could not read the screenshot.');
@@ -106,11 +109,11 @@ function MockSheet({ initial, date, onClose }: { initial: Form | 'new'; date?: s
     if (!f) return;
     // a mistyped or cleared date would file the mock under a day that doesn't exist (or the future)
     if (!/^\d{4}-\d{2}-\d{2}$/.test(f.dateKey) || f.dateKey > today) { setErr('Pick the date you took the mock (not in the future).'); return; }
-    saveMock({ id: f.id, name: f.name.trim() || `Mock ${mocksOf(state).length + 1}`, dateKey: f.dateKey, overall: fromF(f.overall), varc: fromF(f.varc), dilr: fromF(f.dilr), qa: fromF(f.qa), notes: f.notes, analysed: f.analysed });
+    saveMock({ id: f.id, name: f.name.trim() || `Mock ${mocksOf(state).length + 1}`, dateKey: f.dateKey, overall: fromF(f.overall), varc: fromF(f.varc), dilr: fromF(f.dilr), qa: fromF(f.qa), gk: { score: fromF(f.gk).score, percentile: null }, notes: f.notes, analysed: f.analysed });
     onClose();
   };
 
-  const set = (k: 'overall' | 'varc' | 'dilr' | 'qa', i: 0 | 1, v: string) => setForm(p => p && ({ ...p, [k]: i === 0 ? [v, p[k][1]] : [p[k][0], v] }));
+  const set = (k: 'overall' | 'varc' | 'dilr' | 'qa' | 'gk', i: 0 | 1, v: string) => setForm(p => p && ({ ...p, [k]: i === 0 ? [v, p[k][1]] : [p[k][0], v] }));
 
   return (
     <Sheet open onClose={onClose} title={f?.id ? 'Edit mock' : 'Log a mock'}>
@@ -131,7 +134,7 @@ function MockSheet({ initial, date, onClose }: { initial: Form | 'new'; date?: s
             <div className="field"><label htmlFor="mn">Name</label><input id="mn" className="input" value={f.name} onChange={e => setForm({ ...f, name: e.target.value })} placeholder="Mock name" /></div>
             <div className="field"><label htmlFor="md">Date</label><input id="md" type="date" className="input" max={today} value={f.dateKey} onChange={e => setForm({ ...f, dateKey: e.target.value })} /></div>
           </div>
-          {([['overall', 'Overall', 'var(--ink)'], ['varc', 'VARC', 'var(--varc)'], ['dilr', 'DILR', 'var(--dilr)'], ['qa', 'Quant', 'var(--qa)']] as const).map(([k, label, c]) => (
+          {([['overall', 'Overall (without GK)', 'var(--ink)'], ['qa', 'Quant & DI', 'var(--qa)'], ['varc', 'Verbal & LR', 'var(--varc)'], ['dilr', 'Decision Making', 'var(--dilr)']] as const).map(([k, label, c]) => (
             <div key={k} className="field" style={colorVar(c)}>
               <label style={{ color: c }}>{label}</label>
               <div className="two">
@@ -140,6 +143,10 @@ function MockSheet({ initial, date, onClose }: { initial: Form | 'new'; date?: s
               </div>
             </div>
           ))}
+          <div className="field" style={colorVar('var(--gold)')}>
+            <label style={{ color: 'var(--gold)' }}>General Knowledge</label>
+            <input className="input" inputMode="decimal" aria-label="GK score" placeholder="Score (not in the percentile)" value={f.gk[0]} onChange={e => set('gk', 0, e.target.value)} />
+          </div>
           <div className="field"><label htmlFor="mo">Notes</label><textarea id="mo" className="textarea" value={f.notes} onChange={e => setForm({ ...f, notes: e.target.value })} placeholder="What went wrong, what to fix" /></div>
           <button className="btn" onClick={save}>Save mock · +{XP_MOCK} XP</button>
         </div>
@@ -159,7 +166,6 @@ export function Mocks() {
   const [sheetDate, setSheetDate] = useState<string | undefined>();
   const pending = unloggedMockDays(state);
   const delta = latest && prev && latest.overall.percentile != null && prev.overall.percentile != null ? latest.overall.percentile - prev.overall.percentile : null;
-  const label = { VARC: 'VARC', DILR: 'DILR', QA: 'Quant', ALL: '' } as const;
 
   return (
     <div className="screen">
@@ -181,7 +187,7 @@ export function Mocks() {
             {delta != null && <span className={`pill ${delta >= 0 ? 'good' : 'bad'}`} style={{ marginLeft: 'auto', marginBottom: 8 }}>{delta >= 0 ? '+' : ''}{Math.round(delta * 10) / 10}</span>}
           </div>
           <p className="body">
-            {weak ? `${label[weak.section]} is your lowest section at the ${pct(weak.percentile)}th percentile. ` : ''}
+            {weak ? `${SECTION_LABEL[weak.section]} is your lowest section at the ${pct(weak.percentile)}th percentile. ` : ''}
             {state.settings.targetPercentile - (latest.overall.percentile ?? 0) > 0 ? `${Math.round((state.settings.targetPercentile - (latest.overall.percentile ?? 0)) * 10) / 10} points to your ${state.settings.targetPercentile} target.` : 'You’re at your target.'}
           </p>
           <div className="divider" />
@@ -192,7 +198,7 @@ export function Mocks() {
           <div className="empty">
             <span className="ico-bubble lg"><I.Paper size={28} /></span>
             <h3 className="h3">Log your first mock</h3>
-            <p className="hint">Upload a screenshot of your scorecard and the numbers fill in for you. The trend chart appears after your second mock.</p>
+            <p className="hint">Log each {EXAM} past paper here. Upload a screenshot of your scorecard and the numbers fill in for you. The trend chart appears after your second mock.</p>
           </div>
         </section>
       )}
@@ -218,15 +224,15 @@ export function Mocks() {
               </div>
               <div style={{ textAlign: 'right' }}>
                 <div className="num num-m">{pct(m.overall.percentile)}</div>
-                <div className="small muted" style={{ fontWeight: 700, marginTop: 4 }}>{m.overall.score ?? '–'} marks</div>
+                <div className="small muted" style={{ fontWeight: 700, marginTop: 4 }}>{m.overall.score ?? '–'} marks{m.gk?.score != null ? ` · GK ${m.gk.score}` : ''}</div>
               </div>
             </div>
             <div className="grid-2" style={{ gridTemplateColumns: 'repeat(3, 1fr)', gap: 10, margin: '18px 0' }}>
-              {([['varc', 'VARC', 'VARC'], ['dilr', 'DILR', 'DILR'], ['qa', 'Quant', 'QA']] as const).map(([k, l, s]) => (
+              {([['qa', 'Quant & DI', 'QA'], ['varc', 'Verbal & LR', 'VARC'], ['dilr', 'Decision Making', 'DILR']] as const).map(([k, l, s]) => (
                 <div key={k} className="score-chip" style={colorVar(sectionColor(s))}>
                   <span className="k">{l}</span>
-                  <span className="v">{pct(m[k].percentile)}</span>
-                  <span className="p">{m[k].score ?? '–'} marks</span>
+                  <span className="v">{pct(m[k]?.percentile ?? null)}</span>
+                  <span className="p">{m[k]?.score ?? '–'} marks</span>
                 </div>
               ))}
             </div>
@@ -241,7 +247,7 @@ export function Mocks() {
             </button>
             {m.notes && <p className="body" style={{ marginTop: 14, fontSize: 15 }}>{m.notes}</p>}
             <div className="row" style={{ marginTop: 14 }}>
-              <button className="btn-link" onClick={() => setSheet({ id: m.id, name: m.name, dateKey: m.dateKey, overall: toF(m.overall), varc: toF(m.varc), dilr: toF(m.dilr), qa: toF(m.qa), notes: m.notes, analysed: m.analysed })}>Edit</button>
+              <button className="btn-link" onClick={() => setSheet(formOf(m))}>Edit</button>
               <span className="spacer" />
               <button className="btn-link" style={{ color: 'var(--bad)' }} onClick={() => { if (confirm('Delete this mock? Its XP is removed too.')) deleteMock(m.id); }}>Delete</button>
             </div>

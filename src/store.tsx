@@ -7,6 +7,7 @@ import { reconcile } from './reconcile';
 import { addDays, levelInfo, taskProgress, todayKey, weekDays, xpTotal } from './logic';
 import { hasBackend, supabase } from './supabase';
 import { buildDemo } from './demo';
+import { loadXatPlan } from './xatPlan';
 import { now as clockNow, syncClock } from './clock';
 import { MIN_COUNT, creditedMinutes, decide, elapsedMs, nextStamp } from './timer';
 import type { FocusTimer } from './types';
@@ -72,6 +73,8 @@ interface Store {
   setPassword: (password: string) => Promise<string | null>;
   completeSetup: (c: SetupConfig) => void;
   updateSettings: (p: Partial<Settings>) => void;
+  /** Switch to the built-in XAT plan (one tap, safe to repeat). */
+  loadXatPlan: () => void;
   addGoal: (g: Omit<Goal, 'id' | 'updatedAt' | 'order'>) => void;
   updateGoal: (id: string, p: Partial<Goal>) => void;
   deleteGoal: (id: string) => void;
@@ -330,8 +333,8 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           // fixed ids: finishing setup on two devices (e.g. one offline) updates the same goals instead of duplicating them
           const mk = (order: number, g: Omit<Goal, 'id' | 'updatedAt' | 'order'>, id: string): Goal => ({ ...g, id, order, updatedAt: now });
           const goals: Goal[] = [
-            mk(0, { label: 'Mocks', unit: 'mocks', total: c.mocks, section: 'ALL', xpPerUnit: 0, step: 1, fromMocks: true }, 'goal:mocks'),
-            mk(1, { label: 'DI sets', unit: 'sets', total: c.diSets, section: 'DILR', xpPerUnit: 25, step: 1 }, 'goal:di'),
+            mk(0, { label: 'Mocks & past papers', unit: 'papers', total: c.mocks, section: 'ALL', xpPerUnit: 0, step: 1, fromMocks: true }, 'goal:mocks'),
+            mk(1, { label: 'DI sets', unit: 'sets', total: c.diSets, section: 'QA', xpPerUnit: 25, step: 1 }, 'goal:di'),
             mk(2, { label: `Quant revision · ${c.rounds} ${c.rounds === 1 ? 'round' : 'rounds'}`, unit: 'topics', total: c.topicsPerRound * c.rounds, section: 'QA', xpPerUnit: 20, step: 1 }, 'goal:quant')
           ];
           return {
@@ -341,6 +344,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
           };
         }),
       updateSettings: p => commit(s => ({ ...s, settings: { ...s.settings, ...p, updatedAt: Date.now() } })),
+      loadXatPlan: () => commit(s => loadXatPlan(s), { toast: 'XAT plan loaded' }),
       addGoal: g =>
         commit(s => ({ ...s, goals: [...s.goals, { ...g, id: uid(), order: s.goals.length, updatedAt: Date.now() }] })),
       updateGoal: (id, p) => commit(s => ({ ...s, goals: s.goals.map(g => (g.id === id ? stamp({ ...g, ...p }) : g)) })),

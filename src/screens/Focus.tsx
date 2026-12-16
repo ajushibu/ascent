@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Section } from '../types';
-import { SECTION_LABEL } from '../types';
+import { SECTION_LABEL, SECTIONS } from '../types';
 import { useStore } from '../store';
 import { now as clockNow } from '../clock';
 import { MIN_COUNT, creditedMinutes, elapsedMs, totalMs } from '../timer';
@@ -8,7 +8,6 @@ import { dayCounted, dayTasks, focusMinutes, taskDone } from '../logic';
 import { colorVar, sectionColor, Stepper } from '../components/ui';
 import { I } from '../components/icons';
 
-const SECTIONS: Section[] = ['QA', 'DILR', 'VARC', 'ALL'];
 
 export function Focus({ initial, onClose }: { initial: { section?: Section; taskId?: string | null }; onClose: () => void }) {
   const { state, today, startTimer, pauseTimer, resumeTimer, finishTimer, confirmTimer, discardTimer } = useStore();

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { Goal, Section, Task } from '../types';
-import { SECTION_LABEL } from '../types';
+import { SECTION_LABEL, SECTIONS } from '../types';
 import { useStore } from '../store';
 import { daysBetween, goalDeadline, goalDone, goalsOf, todayKey, weeklyPlan } from '../logic';
 import { Sheet, Stepper, colorVar, sectionColor } from '../components/ui';
@@ -11,7 +11,6 @@ export interface TaskDraft {
   task?: Task;
 }
 
-const SECTIONS: Section[] = ['QA', 'DILR', 'VARC', 'ALL'];
 
 export function TaskSheet({ draft, onClose }: { draft: TaskDraft | null; onClose: () => void }) {
   const { state, addTask, updateTask, deleteTask } = useStore();

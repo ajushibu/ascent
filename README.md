@@ -1,6 +1,6 @@
-# Ascent — CAT prep tracker
+# Ascent — XAT prep tracker
 
-Installable web app (PWA) for the last weeks before CAT: total goals, manual weekly and daily goals,
+Installable web app (PWA) for the last weeks before XAT (previously CAT): total goals, manual weekly and daily goals,
 focus timer → XP and levels, streaks with a weekly rest day, mock log (reads result screenshots),
 countdown, evening reflection, note to future you, weekly reward. Light and dark mode.
 Data syncs across iPhone, iPad and laptop through Supabase.

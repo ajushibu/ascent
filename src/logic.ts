@@ -54,7 +54,10 @@ export function weekProgress(startKey: string, examDate: string, key: string) {
 
 const live = <T extends { deleted?: boolean }>(xs: T[]) => xs.filter(x => !x.deleted);
 
-export const goalsOf = (s: AppState) => live(s.goals).sort((a, b) => a.order - b.order);
+/** Goals in use. Archived ones (the old CAT totals) are left out of lists and pace. */
+export const goalsOf = (s: AppState) => live(s.goals).filter(g => !g.archived).sort((a, b) => a.order - b.order);
+/** Every goal that isn't deleted, archived ones included: their past progress still earns its XP. */
+export const allGoalsOf = (s: AppState) => live(s.goals).sort((a, b) => a.order - b.order);
 export const tasksOf = (s: AppState) => live(s.tasks);
 export const entriesOf = (s: AppState) => live(s.entries);
 export const sessionsOf = (s: AppState) => live(s.sessions);
@@ -126,10 +129,13 @@ export function dayCounted(s: AppState, key: string): boolean {
   return ts.length > 0 && ts.every(t => taskDone(s, t));
 }
 
-export type DayStatus = 'counted' | 'partial' | 'empty' | 'future';
+export const isRestDay = (s: AppState, key: string) => (s.settings.restDays ?? []).includes(key);
+
+export type DayStatus = 'counted' | 'partial' | 'empty' | 'future' | 'rest';
 export function dayStatus(s: AppState, key: string, today: string): DayStatus {
+  if (dayCounted(s, key) && key <= today) return 'counted';
+  if (isRestDay(s, key)) return 'rest';
   if (key > today) return 'future';
-  if (dayCounted(s, key)) return 'counted';
   const any = focusMinutes(s, key) > 0 || entriesOf(s).some(e => e.dateKey === key);
   return any ? 'partial' : 'empty';
 }
@@ -145,7 +151,8 @@ export interface StreakInfo {
   restLeftThisWeek: boolean;
 }
 
-export function computeStreak(counted: Set<string>, today: string, tokensPerWeek = 1): StreakInfo {
+export function computeStreak(counted: Set<string>, today: string, tokensPerWeek = 1, restDays: string[] = []): StreakInfo {
+  const planned = new Set(restDays);
   const days = [...counted].filter(d => d <= today).sort();
   if (!days.length) return { current: 0, best: 0, restUsed: [], atRisk: false, totalDays: 0, restLeftThisWeek: true };
   let streak = 0, best = 0;
@@ -157,6 +164,8 @@ export function computeStreak(counted: Set<string>, today: string, tokensPerWeek
       best = Math.max(best, streak);
     } else if (d === today) {
       // today is still open — streak stays alive
+    } else if (planned.has(d)) {
+      // a rest day from the plan: it doesn't add to the streak and doesn't break it
     } else {
       const w = weekStart(d);
       if (streak > 0 && (used[w] ?? 0) < tokensPerWeek) {
@@ -185,7 +194,7 @@ export function streakOf(s: AppState, today: string): StreakInfo {
     ...tasksOf(s).filter(t => t.scope === 'day').map(t => t.key)
   ]);
   for (const k of candidates) if (k <= today && dayCounted(s, k)) keys.add(k);
-  return computeStreak(keys, today);
+  return computeStreak(keys, today, 1, s.settings.restDays ?? []);
 }
 
 /* ───────────── XP & levels ───────────── */
@@ -233,9 +242,9 @@ export function weakestSection(mocks: Mock[]): { section: Section; percentile: n
   const last = mocks[mocks.length - 1];
   if (!last) return null;
   const c: { section: Section; percentile: number }[] = [];
-  if (last.varc.percentile != null) c.push({ section: 'VARC', percentile: last.varc.percentile });
-  if (last.dilr.percentile != null) c.push({ section: 'DILR', percentile: last.dilr.percentile });
-  if (last.qa.percentile != null) c.push({ section: 'QA', percentile: last.qa.percentile });
+  if (last.varc?.percentile != null) c.push({ section: 'VARC', percentile: last.varc.percentile });
+  if (last.dilr?.percentile != null) c.push({ section: 'DILR', percentile: last.dilr.percentile });
+  if (last.qa?.percentile != null) c.push({ section: 'QA', percentile: last.qa.percentile });
   return c.sort((a, b) => a.percentile - b.percentile)[0] ?? null;
 }
 

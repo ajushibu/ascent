@@ -13,7 +13,7 @@ export function buildDemo(today: string, theme: 'light' | 'dark'): AppState {
     { id: 'g-di', label: 'DI sets', unit: 'sets', total: 40, section: 'DILR', xpPerUnit: 25, step: 1, order: 1, updatedAt: t },
     { id: 'g-qa', label: 'Quant revision · 2 rounds', unit: 'topics', total: 40, section: 'QA', xpPerUnit: 20, step: 1, order: 2, updatedAt: t }
   ];
-  s.mocks = [{ id: 'm1', name: 'CAT 2025 Actual Paper Slot 1', dateKey: addDays(today, -6), analysed: false, notes: 'DILR zero — started wrong set, panicked. Quant: skipped geometry.', updatedAt: t, overall: { score: 47, percentile: 78.07 }, varc: { score: 38, percentile: 95.3 }, dilr: { score: 0, percentile: 35 }, qa: { score: 9, percentile: 66.5 } }];
+  s.mocks = [{ id: 'm1', name: 'XAT 2025 Paper', dateKey: addDays(today, -6), analysed: false, notes: 'Decision Making rushed. Quant: skipped geometry.', updatedAt: t, overall: { score: 47, percentile: 78.07 }, varc: { score: 38, percentile: 95.3 }, dilr: { score: 0, percentile: 35 }, qa: { score: 9, percentile: 66.5 } }];
   const d1 = addDays(today, -2), d2 = addDays(today, -1);
   s.sessions = [
     { id: 's1', dateKey: d1, startedAt: 1, minutes: 60, section: 'QA', taskId: null, updatedAt: t },

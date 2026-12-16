@@ -6,6 +6,7 @@ import {
 import { DotArc, Slant, colorVar, sectionColor } from '../components/ui';
 import { I } from '../components/icons';
 import type { Section } from '../types';
+import { EXAM, SECTION_LABEL } from '../types';
 
 const MOODS = ['Drained', 'Low', 'Okay', 'Good', 'Great'];
 
@@ -21,12 +22,14 @@ export function Insights() {
   const allMins = sessionsOf(state).reduce((a, s) => a + s.minutes, 0);
   const left = daysLeft(st.examDate, today);
 
-  const by = focusMinutesBySection(state);
-  const sections: Section[] = ['QA', 'DILR', 'VARC'];
+  // only time from this exam's prep: older sessions were logged under the CAT sections
+  const prepStart = st.startDate || today;
+  const by = focusMinutesBySection(state, [...new Set(sessionsOf(state).map(x => x.dateKey))].filter(k => k >= prepStart));
+  const sections: Section[] = ['QA', 'VARC', 'DILR'];
   const secTotal = sections.reduce((a, s) => a + by[s], 0) || 1;
   const weak = weakestSection(mocks);
   const weakShare = weak ? Math.round((by[weak.section] / secTotal) * 100) : null;
-  const weakName = weak ? ({ VARC: 'VARC', DILR: 'DILR', QA: 'Quant', ALL: '' }[weak.section]) : '';
+  const weakName = weak ? SECTION_LABEL[weak.section] : '';
 
   const active14 = Array.from({ length: 14 }, (_, i) => focusMinutes(state, addDays(today, i - 13))).filter(m => m > 0).length;
   const N = active14 < 4 ? 7 : 14;
@@ -42,7 +45,7 @@ export function Insights() {
     <div className="screen">
       <header className="header">
         <div>
-          <div className="eyebrow">{left} days to CAT</div>
+          <div className="eyebrow">{left} days to {EXAM}</div>
           <h1 className="h1" style={{ marginTop: 6 }}>Insights</h1>
         </div>
         <button className="round-btn" aria-label="Menu" onClick={ui.openMenu}><I.Menu /></button>
@@ -77,7 +80,7 @@ export function Insights() {
             </div>
           ))}
         </div>
-        <p className="small muted" style={{ marginTop: 14, fontWeight: 600 }}>{streak.restLeftThisWeek ? 'One rest day available this week — a single missed day won’t break your streak.' : 'Rest day used this week. Another miss would break the streak.'}</p>
+        <p className="small muted" style={{ marginTop: 14, fontWeight: 600 }}>{streak.restLeftThisWeek ? 'One spare day available this week — a single missed day won’t break your streak. Planned rest days never do.' : 'Rest day used this week. Another miss would break the streak.'}</p>
       </section>
 
       <div className="section-head"><h2 className="h2">Reality check</h2><span className="aside">honest numbers</span></div>
@@ -105,14 +108,14 @@ export function Insights() {
           {sections.map(s => (
             <div key={s} style={colorVar(sectionColor(s))}>
               <div className="row between small" style={{ fontWeight: 700, marginBottom: 7 }}>
-                <span>{({ QA: 'Quant', DILR: 'DILR', VARC: 'VARC' } as Record<string, string>)[s]}</span>
+                <span>{SECTION_LABEL[s]}</span>
                 <span className="muted">{Math.round(by[s] / 6) / 10}h · {Math.round((by[s] / secTotal) * 100)}%</span>
               </div>
               <div className="progress"><i style={{ width: `${(by[s] / secTotal) * 100}%` }} /></div>
             </div>
           ))}
         </div>
-        {weak && allMins > 0 && (
+        {weak && sections.some(s => by[s] > 0) && (
           <p className="body" style={{ fontSize: 15.5 }}>
             {weakName} is your weakest section ({Math.round(weak.percentile)}th percentile) and has had {weakShare}% of your focused time. {weakShare! < 30 ? 'That’s worth rebalancing.' : 'The split matches the need.'}
           </p>

@@ -1,12 +1,12 @@
 import type { Task } from '../types';
 import { useStore } from '../store';
-import { fmtNum, goalsOf, taskDone, taskProgress } from '../logic';
+import { allGoalsOf, fmtNum, taskDone, taskProgress } from '../logic';
 import { I } from './icons';
 import { colorVar, sectionColor } from './ui';
 
 export function TaskRow({ task, onEdit }: { task: Task; onEdit?: (t: Task) => void }) {
   const { state, logProgress, undoProgress } = useStore();
-  const goal = goalsOf(state).find(g => g.id === task.goalId);
+  const goal = allGoalsOf(state).find(g => g.id === task.goalId);
   const prog = taskProgress(state, task);
   const done = taskDone(state, task);
   const step = goal?.step ?? 1;

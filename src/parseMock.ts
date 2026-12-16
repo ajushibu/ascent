@@ -7,6 +7,7 @@ export interface ParsedMock {
   varc: SectionScore;
   dilr: SectionScore;
   qa: SectionScore;
+  gk?: SectionScore;
 }
 
 /** Downscale to ≤1600px JPEG so uploads stay small and fast on mobile data. */

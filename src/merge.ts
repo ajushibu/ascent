@@ -32,7 +32,7 @@ export function emptyState(): AppState {
   return {
     settings: {
       name: '',
-      examDate: '2026-11-29',
+      examDate: '2027-01-03',
       startDate: '',
       targetPercentile: 99,
       minDayMinutes: 45,

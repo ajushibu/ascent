@@ -48,7 +48,8 @@ export const I = {
   Heart: ({ size = 22, ...r }: P) => base(size, <path d="M12 20s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.4 4.3 4.3 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10Z" />, r),
   Moon2: ({ size = 22, ...r }: P) => base(size, <path d="M20 14.2A8 8 0 0 1 9.8 4 8.2 8.2 0 1 0 20 14.2Z" />, r),
   Sparkle: ({ size = 22, ...r }: P) => base(size, <path d="M12 3.5 13.9 10l6.6 2-6.6 2L12 20.5 10.1 14 3.5 12l6.6-2L12 3.5Z" fill="currentColor" strokeWidth={1.4} />, r),
+  Fork: ({ size = 22, ...r }: P) => base(size, <path d="M12 20.5v-7.5M12 13 6.5 6.5M12 13l5.5-6.5M6.5 6.5v4.2M6.5 6.5h4.2M17.5 6.5v4.2M17.5 6.5h-4.2" />, r),
   Rocket: ({ size = 22, ...r }: P) => base(size, <><path d="M14.5 4.5c2.8-.6 4.7-.3 5 .1.4.3.7 2.2.1 5L13 16l-5-5 6.5-6.5Z" /><path d="M8 11 5 11.5 3.5 14l3 .5M13 16l-.5 3 2.5-1.5.5-3" /><circle cx="15.2" cy="8.8" r="1.2" fill="currentColor" /></>, r)
 };
 
-export const SECTION_ICON = { VARC: I.Book, DILR: I.Grid, QA: I.Sigma, ALL: I.Target } as const;
+export const SECTION_ICON = { VARC: I.Book, DILR: I.Fork, QA: I.Sigma, ALL: I.Target } as const;

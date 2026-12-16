@@ -107,10 +107,10 @@ export function Setup() {
         </section>
         <section className="card stack" style={{ gap: 18 }}>
           <h3 className="card-title">Totals by exam day</h3>
-          <div className="field"><label>Mocks</label><Stepper value={c.mocks} onChange={v => set('mocks', v)} min={1} max={60} /></div>
-          <div className="field"><label>DI / LR sets</label><Stepper value={c.diSets} onChange={v => set('diSets', v)} min={1} max={400} step={5} /></div>
+          <div className="field"><label>Mocks & past papers</label><Stepper value={c.mocks} onChange={v => set('mocks', v)} min={1} max={60} /></div>
+          <div className="field"><label>DI sets</label><Stepper value={c.diSets} onChange={v => set('diSets', v)} min={1} max={400} step={5} /></div>
           <div className="two">
-            <div className="field"><label>Quant topics / round</label><Stepper value={c.topicsPerRound} onChange={v => set('topicsPerRound', v)} min={1} max={100} /></div>
+            <div className="field"><label>Quant & DI topics / round</label><Stepper value={c.topicsPerRound} onChange={v => set('topicsPerRound', v)} min={1} max={100} /></div>
             <div className="field"><label>Revision rounds</label><Stepper value={c.rounds} onChange={v => set('rounds', v)} min={1} max={6} /></div>
           </div>
           <p className="hint">Quant revision total = {c.topicsPerRound} topics × {c.rounds} rounds = {c.topicsPerRound * c.rounds}. Use the number of question types in your Notion notes.</p>

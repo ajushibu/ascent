@@ -1,5 +1,5 @@
 import type { AppState, Entry, XpEvent } from './types';
-import { capRoom, dayTasks, entriesOf, goalsOf, mocksOf, sessionsOf, taskDone, taskProgress, tasksOf, weekDays, weekStart, xpTotal } from './logic.ts';
+import { allGoalsOf, capRoom, dayTasks, entriesOf, goalsOf, mocksOf, sessionsOf, taskDone, taskProgress, tasksOf, weekDays, weekStart, xpTotal } from './logic.ts';
 
 interface Want {
   reason: string;
@@ -56,7 +56,7 @@ export function reconcile(input: AppState, now = Date.now()): { state: AppState;
 
   for (const x of sessionsOf(s)) add({ reason: 'focus', ref: x.id, dateKey: x.dateKey, amount: x.minutes });
 
-  const goals = new Map(goalsOf(s).map(g => [g.id, g]));
+  const goals = new Map(allGoalsOf(s).map(g => [g.id, g]));
   for (const e of entriesOf(s)) {
     if (!e.goalId || e.id.startsWith('mock:')) continue;
     const g = goals.get(e.goalId);

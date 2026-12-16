@@ -8,6 +8,7 @@ import { Slant, colorVar, sectionColor, SectionTag } from '../components/ui';
 import { I } from '../components/icons';
 import { TaskRow } from '../components/TaskRow';
 import { GoalSheet, type GoalDraft } from './GoalSheet';
+import { EXAM } from '../types';
 
 type Seg = 'totals' | 'week' | 'day';
 const WD = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
@@ -59,7 +60,7 @@ export function Plan() {
     <div className="screen">
       <header className="header">
         <div>
-          <div className="eyebrow">{left} days to CAT</div>
+          <div className="eyebrow">{left} days to {EXAM}</div>
           <h1 className="h1" style={{ marginTop: 6 }}>Plan</h1>
         </div>
         <button className="round-btn" aria-label="Menu" onClick={ui.openMenu}><I.Menu /></button>
@@ -67,7 +68,7 @@ export function Plan() {
 
       <section className="card wash">
         <div className="row between">
-          <div className="caps">CAT · {fmtDay(st.examDate, { day: 'numeric', month: 'short', year: 'numeric' })}</div>
+          <div className="caps">{EXAM} · {fmtDay(st.examDate, { day: 'numeric', month: 'short', year: 'numeric' })}</div>
           <span className={`pill ${paceKind}`} style={{ fontSize: 12, height: 32, padding: '0 14px' }}>{paceText}</span>
         </div>
         <div className="row" style={{ alignItems: 'flex-end', gap: 10, margin: '14px 0 4px' }}>

@@ -1,3 +1,7 @@
+/**
+ * Section codes are kept from the CAT version so data saved by older builds still reads correctly.
+ * For XAT they stand for: VARC = Verbal & Logical Ability, DILR = Decision Making, QA = Quant & DI.
+ */
 export type Section = 'VARC' | 'DILR' | 'QA' | 'ALL';
 
 export interface Base {
@@ -19,6 +23,8 @@ export interface Goal extends Base {
   fromMocks?: boolean;
   /** Finish this many days before the exam (0 = exam day). Weekly suggestions are paced to this date. */
   finishBefore?: number;
+  /** Retired goal (e.g. from the CAT plan): hidden from lists and pace, but its past progress and XP stay. */
+  archived?: boolean;
 }
 
 /** A manually-set daily or weekly target. */
@@ -69,9 +75,14 @@ export interface Mock extends Base {
   name: string;
   dateKey: string;
   overall: SectionScore;
+  /** XAT: Verbal & Logical Ability (CAT: VARC) */
   varc: SectionScore;
+  /** XAT: Decision Making (CAT: DILR) */
   dilr: SectionScore;
+  /** XAT: Quant & DI (CAT: Quant) */
   qa: SectionScore;
+  /** XAT General Knowledge: scored separately, not part of the percentile */
+  gk?: SectionScore;
   analysed: boolean;
   notes: string;
 }
@@ -101,6 +112,10 @@ export interface Settings {
   futureNote: string;
   theme: 'system' | 'light' | 'dark';
   setupDone: boolean;
+  /** Days off in the plan: they neither count nor break the streak. */
+  restDays?: string[];
+  /** Set once the built-in XAT plan has been loaded. */
+  xatPlan?: number;
   updatedAt: number;
 }
 
@@ -132,9 +147,15 @@ export interface AppState {
   timer: FocusTimer | null;
 }
 
+export const EXAM = 'XAT';
+
+/** Short labels for chips and tags. */
 export const SECTION_LABEL: Record<Section, string> = {
-  VARC: 'VARC',
-  DILR: 'DILR',
-  QA: 'Quant',
+  VARC: 'Verbal & LR',
+  DILR: 'Decision Making',
+  QA: 'Quant & DI',
   ALL: 'All'
 };
+
+/** Order used in pickers and charts. */
+export const SECTIONS: Section[] = ['QA', 'VARC', 'DILR', 'ALL'];
